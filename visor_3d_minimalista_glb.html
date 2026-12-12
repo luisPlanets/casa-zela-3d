@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Casa Zela — Maqueta Arquitectónica 3D</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fuente Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Google <model-viewer> v4.0.0 con decodificador Draco integrado -->
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 40%, #f7f3eb 0%, #e4dccd 100%);
+      transition: background 0.45s ease;
+    }
+
+    body.dark-mode {
+      background: radial-gradient(circle at 50% 40%, #232730 0%, #111318 100%);
+    }
+
+    model-viewer {
+      width: 100%;
+      height: 100%;
+      --poster-color: transparent;
+      outline: none;
+    }
+
+    /* Ocultar barra de scroll horizontal en móviles para la píldora inferior */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Placa flotante minimalista superior izquierda -->
+  <header
+    id="headerBadge"
+    class="fixed top-4 left-4 z-30 rounded-2xl px-4 py-2.5 shadow-lg border transition-colors duration-300 bg-white/75 border-stone-300/80 text-stone-900"
+    style="backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);"
+  >
+    <div class="flex items-center gap-2.5">
+      <span class="w-2.5 h-2.5 rounded-full bg-amber-600 shadow-sm shrink-0"></span>
+      <div>
+        <h1 id="modelTitle" class="text-sm font-bold tracking-tight leading-none">Casa Zela</h1>
+        <p id="modelSubtitle" class="text-[11px] font-medium text-stone-500 mt-1 leading-none">
+          Maqueta Arquitectónica 3D · Tacna
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <!-- Barra de progreso central elegante durante la carga -->
+  <div id="loaderOverlay" class="hidden fixed inset-0 z-20 flex items-center justify-center p-4 pointer-events-none">
+    <div
+      id="loaderCard"
+      class="w-full max-w-xs rounded-2xl p-5 shadow-xl border text-center bg-white/85 border-stone-300/80 text-stone-800"
+      style="backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);"
+    >
+      <p class="text-xs font-semibold tracking-wide uppercase text-amber-700">Cargando Casa Zela 3D</p>
+      <div class="w-full h-2 rounded-full bg-stone-200 overflow-hidden mt-3">
+        <div id="progressBar" class="h-full w-0 bg-gradient-to-r from-amber-600 to-amber-500 transition-all duration-150"></div>
+      </div>
+      <p id="progressText" class="text-[11px] font-medium text-stone-500 mt-2">0%</p>
+    </div>
+  </div>
+
+  <!-- Acceso discreto solo si se abre fuera de servidor web (file:// o vista previa) -->
+  <div id="fallbackBanner" class="hidden fixed inset-0 z-20 flex items-center justify-center p-4">
+    <div
+      id="fallbackCard"
+      class="w-full max-w-xs rounded-3xl p-6 shadow-2xl border text-center bg-white/90 border-stone-300/90 text-stone-900"
+      style="backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);"
+    >
+      <p class="text-sm font-bold tracking-tight">Casa Zela · Vista Local</p>
+      <p class="text-xs text-stone-500 mt-1.5 leading-relaxed">
+        En tu servidor web cargará <span class="font-semibold text-stone-800">CasaZela2.glb</span> automáticamente. Para verlo ahora, selecciónalo o arrástralo aquí:
+      </p>
+      <input type="file" id="glbPicker" accept=".glb,.gltf" class="hidden" />
+      <button
+        id="pickGlbBtn"
+        type="button"
+        class="mt-4 w-full py-2.5 px-4 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white font-semibold text-xs transition shadow-md cursor-pointer"
+      >
+        Cargar CasaZela2.glb
+      </button>
+    </div>
+  </div>
+
+  <!-- Visor 3D exclusivo para CasaZela2.glb -->
+  <model-viewer
+    id="mv"
+    alt="Maqueta Arquitectónica 3D Casa Zela"
+    tone-mapping="aces"
+    exposure="0.92"
+    environment-image="neutral"
+    shadow-intensity="0.65"
+    shadow-softness="1"
+    camera-controls
+    touch-action="pan-y"
+    interaction-prompt="none"
+    interpolation-decay="90"
+    auto-rotate-delay="0"
+    rotation-per-second="16deg"
+    min-camera-orbit="auto 0deg 0.05m"
+    max-camera-orbit="auto 88deg auto"
+    min-field-of-view="8deg"
+    camera-orbit="-38deg 62deg auto"
+    camera-target="auto auto auto"
+    ar
+    ar-modes="webxr scene-viewer quick-look"
+  >
+    <!-- Botón AR nativo discreto -->
+    <button
+      slot="ar-button"
+      class="fixed top-4 right-4 z-30 px-3.5 py-2 rounded-2xl bg-stone-900/85 hover:bg-stone-900 text-amber-50 font-semibold text-xs shadow-lg border border-white/15 flex items-center gap-1.5 transition cursor-pointer"
+      style="backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);"
+    >
+      <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" />
+      </svg>
+      <span>Ver en AR</span>
+    </button>
+  </model-viewer>
+
+  <!-- Barra inferior flotante limpia exclusiva para navegar la maqueta -->
+  <nav class="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 w-auto max-w-[96vw]">
+    <div
+      id="dockPill"
+      class="rounded-full px-2.5 py-1.5 shadow-xl border flex items-center gap-1 overflow-x-auto no-scrollbar transition-colors duration-300 bg-white/80 border-stone-300/80 text-stone-800"
+      style="backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);"
+    >
+      <button data-view="general" type="button" class="view-btn px-2.5 py-1.5 rounded-full text-xs font-semibold bg-amber-600 text-white shadow-sm transition cursor-pointer whitespace-nowrap shrink-0">
+        General
+      </button>
+      <button data-view="fachada" type="button" class="view-btn px-2.5 py-1.5 rounded-full text-xs font-medium hover:bg-black/5 transition cursor-pointer whitespace-nowrap shrink-0">
+        Fachada
+      </button>
+      <button data-view="lobby" type="button" class="view-btn px-2.5 py-1.5 rounded-full text-xs font-medium hover:bg-black/5 transition cursor-pointer whitespace-nowrap shrink-0">
+        Lobby
+      </button>
+      <button data-view="patio1" type="button" class="view-btn px-2.5 py-1.5 rounded-full text-xs font-medium hover:bg-black/5 transition cursor-pointer whitespace-nowrap shrink-0">
+        Patio 1
+      </button>
+      <button data-view="patio2" type="button" class="view-btn px-2.5 py-1.5 rounded-full text-xs font-medium hover:bg-black/5 transition cursor-pointer whitespace-nowrap shrink-0">
+        Patio 2
+      </button>
+      <button data-view="aerea" type="button" class="view-btn px-2.5 py-1.5 rounded-full text-xs font-medium hover:bg-black/5 transition cursor-pointer whitespace-nowrap shrink-0">
+        Aérea
+      </button>
+
+      <span id="dockDivider1" class="w-px h-4 bg-stone-300 mx-0.5 shrink-0"></span>
+
+      <button id="themeBtn" type="button" class="px-2.5 py-1.5 rounded-full text-xs font-medium hover:bg-black/5 transition cursor-pointer whitespace-nowrap shrink-0">
+        Fondo Oscuro
+      </button>
+
+      <button id="shadowsBtn" type="button" class="px-2.5 py-1.5 rounded-full text-xs font-medium bg-black/5 transition cursor-pointer whitespace-nowrap shrink-0">
+        Sombras: Sí
+      </button>
+
+      <button id="rotateBtn" type="button" class="px-2.5 py-1.5 rounded-full text-xs font-medium hover:bg-black/5 transition cursor-pointer whitespace-nowrap shrink-0">
+        Rotar: No
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    (function () {
+      const mv = document.getElementById('mv');
+      const loaderOverlay = document.getElementById('loaderOverlay');
+      const progressBar = document.getElementById('progressBar');
+      const progressText = document.getElementById('progressText');
+      const fallbackBanner = document.getElementById('fallbackBanner');
+      const glbPicker = document.getElementById('glbPicker');
+      const pickGlbBtn = document.getElementById('pickGlbBtn');
+
+      const headerBadge = document.getElementById('headerBadge');
+      const modelSubtitle = document.getElementById('modelSubtitle');
+      const dockPill = document.getElementById('dockPill');
+      const dockDivider1 = document.getElementById('dockDivider1');
+      const loaderCard = document.getElementById('loaderCard');
+
+      const themeBtn = document.getElementById('themeBtn');
+      const shadowsBtn = document.getElementById('shadowsBtn');
+      const rotateBtn = document.getElementById('rotateBtn');
+      const viewButtons = document.querySelectorAll('.view-btn');
+
+      let isDark = false;
+      let shadowsEnabled = true;
+      let autoRotateEnabled = false;
+      let activeView = 'general';
+
+      // Bloquear el escalado dinámico de resolución
+      mv.minimumRenderScale = 1;
+      let activeObjectUrl = null;
+
+      // Memoria local en el navegador (IndexedDB) para recordar CasaZela2.glb al abrir con doble clic
+      const DB_NAME = 'CasaZelaViewerDB';
+      const STORE_NAME = 'models';
+
+      function openModelDB() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = () => req.result.createObjectStore(STORE_NAME);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function saveCachedModel(file) {
+        try {
+          const db = await openModelDB();
+          const tx = db.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).put(file, 'casazela2');
+        } catch (e) {}
+      }
+
+      async function getCachedModel() {
+        try {
+          const db = await openModelDB();
+          return await new Promise((resolve) => {
+            const tx = db.transaction(STORE_NAME, 'readonly');
+            const req = tx.objectStore(STORE_NAME).get('casazela2');
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => resolve(null);
+          });
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function loadFileBlob(file, persist = true) {
+        if (!file) return;
+        if (persist) saveCachedModel(file);
+        if (activeObjectUrl) URL.revokeObjectURL(activeObjectUrl);
+        activeObjectUrl = URL.createObjectURL(file);
+        fallbackBanner.classList.add('hidden');
+        loaderOverlay.classList.remove('hidden');
+        mv.src = activeObjectUrl;
+      }
+
+      pickGlbBtn.addEventListener('click', () => {
+        glbPicker.value = '';
+        glbPicker.click();
+      });
+
+      glbPicker.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) loadFileBlob(e.target.files[0], true);
+      });
+
+      window.addEventListener('dragover', (e) => e.preventDefault());
+      window.addEventListener('drop', (e) => {
+        e.preventDefault();
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+          loadFileBlob(e.dataTransfer.files[0], true);
+        }
+      });
+
+      // Carga automática desde servidor web o desde la memoria guardada del navegador
+      (async function initModelSource() {
+        const proto = window.location.protocol;
+        const canResolveRelative = (proto === 'http:' || proto === 'https:') && window.location.origin !== 'null';
+        if (canResolveRelative) {
+          try {
+            const resolvedUrl = new URL('./CasaZela2.glb', window.location.href).href;
+            loaderOverlay.classList.remove('hidden');
+            mv.src = resolvedUrl;
+            return;
+          } catch (err) {}
+        }
+        const cachedFile = await getCachedModel();
+        if (cachedFile) {
+          loadFileBlob(cachedFile, false);
+        } else {
+          fallbackBanner.classList.remove('hidden');
+        }
+      })();
+
+      // Presets de cámara por defecto
+      let cameraPresets = {
+        general: { orbit: '-38deg 62deg auto', target: 'auto auto auto', fov: '32deg' },
+        fachada: { orbit: '0deg 84deg auto', target: 'auto auto auto', fov: '26deg' },
+        lobby: { orbit: '-34deg 48deg auto', target: 'auto auto auto', fov: '28deg' },
+        patio1: { orbit: '-38deg 45deg auto', target: 'auto auto auto', fov: '30deg' },
+        patio2: { orbit: '-40deg 46deg auto', target: 'auto auto auto', fov: '30deg' },
+        aerea: { orbit: '-25deg 16deg auto', target: 'auto auto auto', fov: '34deg' }
+      };
+
+      // Calcular coordenadas reales en metros según dimensiones de Casa Zela
+      function computeDynamicPresets() {
+        try {
+          if (typeof mv.getBoundingBoxCenter !== 'function' || typeof mv.getDimensions !== 'function') return;
+          const c = mv.getBoundingBoxCenter();
+          const d = mv.getDimensions();
+          if (!c || !d || (!d.x && !d.y && !d.z)) return;
+
+          const maxDim = Math.max(d.x, d.y, d.z);
+          const floorY = (c.y - d.y * 0.25).toFixed(3);
+          const facadeY = (c.y - d.y * 0.08).toFixed(3);
+
+          cameraPresets = {
+            general: {
+              orbit: `-38deg 62deg ${(maxDim * 1.25).toFixed(2)}m`,
+              target: `${c.x.toFixed(3)}m ${c.y.toFixed(3)}m ${c.z.toFixed(3)}m`,
+              fov: '32deg'
+            },
+            fachada: {
+              orbit: `0deg 84deg ${(maxDim * 0.34).toFixed(2)}m`,
+              target: `${c.x.toFixed(3)}m ${facadeY}m ${(c.z + d.z * 0.48).toFixed(3)}m`,
+              fov: '26deg'
+            },
+            lobby: {
+              orbit: `-34deg 48deg ${(maxDim * 0.28).toFixed(2)}m`,
+              target: `${c.x.toFixed(3)}m ${floorY}m ${(c.z + d.z * 0.32).toFixed(3)}m`,
+              fov: '28deg'
+            },
+            patio1: {
+              orbit: `-38deg 45deg ${(maxDim * 0.36).toFixed(2)}m`,
+              target: `${c.x.toFixed(3)}m ${floorY}m ${(c.z + d.z * 0.14).toFixed(3)}m`,
+              fov: '30deg'
+            },
+            patio2: {
+              orbit: `-40deg 46deg ${(maxDim * 0.34).toFixed(2)}m`,
+              target: `${c.x.toFixed(3)}m ${floorY}m ${(c.z - d.z * 0.28).toFixed(3)}m`,
+              fov: '30deg'
+            },
+            aerea: {
+              orbit: `-25deg 16deg ${(maxDim * 1.15).toFixed(2)}m`,
+              target: `${c.x.toFixed(3)}m ${c.y.toFixed(3)}m ${c.z.toFixed(3)}m`,
+              fov: '34deg'
+            }
+          };
+        } catch (err) {
+          console.warn('No se pudieron calcular las dimensiones:', err);
+        }
+      }
+
+      // Progreso de carga de ./CasaZela2.glb
+      mv.addEventListener('progress', (e) => {
+        const pct = Math.min(100, Math.round((e.detail.totalProgress || 0) * 100));
+        if (pct < 100) {
+          loaderOverlay.classList.remove('hidden');
+        }
+        progressBar.style.width = `${pct}%`;
+        progressText.textContent = `${pct}%`;
+      });
+
+      // Al terminar de cargar ./CasaZela2.glb
+      mv.addEventListener('load', () => {
+        mv.minimumRenderScale = 1;
+        computeDynamicPresets();
+        progressBar.style.width = '100%';
+        progressText.textContent = '100%';
+        setTimeout(() => {
+          loaderOverlay.classList.add('hidden');
+          fallbackBanner.classList.add('hidden');
+        }, 200);
+      });
+
+      mv.addEventListener('error', () => {
+        loaderOverlay.classList.add('hidden');
+        fallbackBanner.classList.remove('hidden');
+      });
+
+      // Aplicar vistas de cámara
+      function setCameraPreset(viewKey) {
+        const preset = cameraPresets[viewKey];
+        if (!preset) return;
+        activeView = viewKey;
+        mv.cameraTarget = preset.target;
+        mv.cameraOrbit = preset.orbit;
+        mv.fieldOfView = preset.fov;
+        updateToolbarStyles();
+      }
+
+      viewButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setCameraPreset(btn.dataset.view);
+        });
+      });
+
+      // Doble clic sobre cualquier superficie para enfocar y acercar ahí
+      mv.addEventListener('dblclick', (e) => {
+        if (typeof mv.positionAndNormalFromPoint !== 'function') return;
+        const hit = mv.positionAndNormalFromPoint(e.clientX, e.clientY);
+        if (hit && hit.position) {
+          mv.cameraTarget = `${hit.position.x.toFixed(3)}m ${hit.position.y.toFixed(3)}m ${hit.position.z.toFixed(3)}m`;
+          const orbit = mv.getCameraOrbit();
+          if (orbit && orbit.radius) {
+            const nextRadius = Math.max(0.25, orbit.radius * 0.45);
+            mv.cameraOrbit = `${orbit.theta}rad ${orbit.phi}rad ${nextRadius.toFixed(2)}m`;
+          }
+        }
+      });
+
+      // Alternar sombras
+      shadowsBtn.addEventListener('click', () => {
+        shadowsEnabled = !shadowsEnabled;
+        mv.setAttribute('shadow-intensity', shadowsEnabled ? '0.65' : '0');
+        shadowsBtn.textContent = shadowsEnabled ? 'Sombras: Sí' : 'Sombras: No';
+        updateToolbarStyles();
+      });
+
+      // Alternar rotación automática alrededor del modelo
+      rotateBtn.addEventListener('click', () => {
+        autoRotateEnabled = !autoRotateEnabled;
+        mv.autoRotate = autoRotateEnabled;
+        rotateBtn.textContent = autoRotateEnabled ? 'Rotar: Sí' : 'Rotar: No';
+        updateToolbarStyles();
+      });
+
+      // Alternar tema Claro / Oscuro
+      themeBtn.addEventListener('click', () => {
+        isDark = !isDark;
+        document.body.classList.toggle('dark-mode', isDark);
+        themeBtn.textContent = isDark ? 'Fondo Claro' : 'Fondo Oscuro';
+        updateToolbarStyles();
+      });
+
+      // Sincronizar estilos según tema
+      function updateToolbarStyles() {
+        if (isDark) {
+          headerBadge.className = 'fixed top-4 left-4 z-30 rounded-2xl px-4 py-2.5 shadow-lg border transition-colors duration-300 bg-slate-900/75 border-slate-700/70 text-slate-100';
+          modelSubtitle.className = 'text-[11px] font-medium text-slate-400 mt-1 leading-none';
+          dockPill.className = 'rounded-full px-2.5 py-1.5 shadow-2xl border flex items-center gap-1 overflow-x-auto no-scrollbar transition-colors duration-300 bg-slate-900/80 border-slate-700/70 text-slate-200';
+          dockDivider1.className = 'w-px h-4 bg-slate-700 mx-0.5 shrink-0';
+          loaderCard.className = 'w-full max-w-xs rounded-2xl p-5 shadow-xl border text-center bg-slate-900/85 border-slate-700/70 text-slate-100';
+
+          themeBtn.className = 'px-2.5 py-1.5 rounded-full text-xs font-medium hover:bg-white/10 transition cursor-pointer whitespace-nowrap shrink-0';
+          shadowsBtn.className = `px-2.5 py-1.5 rounded-full text-xs font-medium transition cursor-pointer whitespace-nowrap shrink-0 ${shadowsEnabled ? 'bg-white/10 text-slate-100' : 'hover:bg-white/10 text-slate-400'}`;
+          rotateBtn.className = `px-2.5 py-1.5 rounded-full text-xs font-medium transition cursor-pointer whitespace-nowrap shrink-0 ${autoRotateEnabled ? 'bg-amber-500/20 text-amber-300 font-semibold' : 'hover:bg-white/10 text-slate-300'}`;
+
+          viewButtons.forEach((btn) => {
+            if (btn.dataset.view === activeView) {
+              btn.className = 'view-btn px-2.5 py-1.5 rounded-full text-xs font-semibold bg-amber-500 text-slate-950 shadow-sm transition cursor-pointer whitespace-nowrap shrink-0';
+            } else {
+              btn.className = 'view-btn px-2.5 py-1.5 rounded-full text-xs font-medium hover:bg-white/10 text-slate-200 transition cursor-pointer whitespace-nowrap shrink-0';
+            }
+          });
+        } else {
+          headerBadge.className = 'fixed top-4 left-4 z-30 rounded-2xl px-4 py-2.5 shadow-lg border transition-colors duration-300 bg-white/75 border-stone-300/80 text-stone-900';
+          modelSubtitle.className = 'text-[11px] font-medium text-stone-500 mt-1 leading-none';
+          dockPill.className = 'rounded-full px-2.5 py-1.5 shadow-xl border flex items-center gap-1 overflow-x-auto no-scrollbar transition-colors duration-300 bg-white/80 border-stone-300/80 text-stone-800';
+          dockDivider1.className = 'w-px h-4 bg-stone-300 mx-0.5 shrink-0';
+          loaderCard.className = 'w-full max-w-xs rounded-2xl p-5 shadow-xl border text-center bg-white/85 border-stone-300/80 text-stone-800';
+
+          themeBtn.className = 'px-2.5 py-1.5 rounded-full text-xs font-medium hover:bg-black/5 transition cursor-pointer whitespace-nowrap shrink-0';
+          shadowsBtn.className = `px-2.5 py-1.5 rounded-full text-xs font-medium transition cursor-pointer whitespace-nowrap shrink-0 ${shadowsEnabled ? 'bg-black/5 text-stone-900' : 'hover:bg-black/5 text-stone-500'}`;
+          rotateBtn.className = `px-2.5 py-1.5 rounded-full text-xs font-medium transition cursor-pointer whitespace-nowrap shrink-0 ${autoRotateEnabled ? 'bg-amber-600/15 text-amber-800 font-semibold' : 'hover:bg-black/5 text-stone-700'}`;
+
+          viewButtons.forEach((btn) => {
+            if (btn.dataset.view === activeView) {
+              btn.className = 'view-btn px-2.5 py-1.5 rounded-full text-xs font-semibold bg-amber-600 text-white shadow-sm transition cursor-pointer whitespace-nowrap shrink-0';
+            } else {
+              btn.className = 'view-btn px-2.5 py-1.5 rounded-full text-xs font-medium hover:bg-black/5 text-stone-700 transition cursor-pointer whitespace-nowrap shrink-0';
+            }
+          });
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
