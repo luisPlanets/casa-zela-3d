@@ -283,10 +283,19 @@
         if (canResolveRelative) {
           try {
             const resolvedUrl = new URL('./CasaZela2.glb', window.location.href).href;
+            // Comprobación previa para evitar quedarse esperando si el archivo no existe en la ruta
+            const checkRes = await fetch(resolvedUrl, { method: 'HEAD' });
+            if (checkRes.ok) {
+              loaderOverlay.classList.remove('hidden');
+              mv.src = resolvedUrl;
+              return;
+            }
+          } catch (err) {
+            // Si fetch es bloqueado en algún entorno, intentamos asignar src directamente
             loaderOverlay.classList.remove('hidden');
-            mv.src = resolvedUrl;
+            mv.src = './CasaZela2.glb';
             return;
-          } catch (err) {}
+          }
         }
         const cachedFile = await getCachedModel();
         if (cachedFile) {
